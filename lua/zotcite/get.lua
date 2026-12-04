@@ -2,6 +2,7 @@ local config = require("zotcite.config").get_config()
 local zwarn = require("zotcite").zwarn
 local seek = require("zotcite.seek")
 local zotero = require("zotcite.zotero")
+local const = require("zotcite.const")
 
 local offset = 0
 local pdfnote_data = {}
@@ -97,7 +98,7 @@ local is_valid_char = function(c)
             or (c >= "a" and c <= "z")
             or c:byte(1, 1) > 127
     end
-    return c:find("[%w%-\192-\244\128-\191]")
+    return c:find(const.key_chars)
 end
 
 local citation_key_vt = function(line, pos)
