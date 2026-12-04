@@ -286,6 +286,22 @@ local finish_annotations_selection = function(sel)
         end
 
         local selected_indices = {}
+
+        -- Insert the chosen annotations, in the order they were listed
+        local function insert_selected()
+            local indices = vim.tbl_keys(selected_indices)
+            if #indices == 0 then return end
+            table.sort(indices)
+            local sel_annot = {}
+            for _, index in ipairs(indices) do
+                table.insert(sel_annot, grouped_annotations[index])
+            end
+            local lnum = vim.api.nvim_win_get_cursor(0)[1]
+            local lines = vim.split(table.concat(sel_annot, "\n\n"), "\n")
+            vim.api.nvim_buf_set_lines(0, lnum, lnum, true, lines)
+            require("zotcite.hl").citations()
+        end
+
         local function select_annotation()
             local opts = {}
             local w = vim.o.columns - 10
@@ -297,17 +313,7 @@ local finish_annotations_selection = function(sel)
             end
 
             if #opts == 0 then
-                if #selected_indices > 0 then
-                    local sel_annot = {}
-                    for index in pairs(selected_indices) do
-                        table.insert(sel_annot, grouped_annotations[index])
-                    end
-                    local lnum = vim.api.nvim_win_get_cursor(0)[1]
-                    local txt = table.concat(sel_annot, "\n\n")
-                    local lines = vim.split(txt, "\n")
-                    vim.api.nvim_buf_set_lines(0, lnum, lnum, true, lines)
-                    require("zotcite.hl").citations()
-                end
+                insert_selected()
                 return
             end
 
@@ -322,21 +328,7 @@ local finish_annotations_selection = function(sel)
                             select_annotation() -- Ask for the next selection
                         end
                     else
-                        if #selected_indices > 0 then
-                            local annot = {}
-                            for index in pairs(selected_indices) do
-                                table.insert(annot, grouped_annotations[index])
-                            end
-                            local lnum = vim.api.nvim_win_get_cursor(0)[1]
-                            vim.api.nvim_buf_set_lines(
-                                0,
-                                lnum,
-                                lnum,
-                                true,
-                                vim.split(table.concat(annot, "\n\n"), "\n")
-                            )
-                            require("zotcite.hl").citations()
-                        end
+                        insert_selected()
                     end
                 end
             )
