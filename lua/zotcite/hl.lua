@@ -1,4 +1,5 @@
 local config = require("zotcite.config").get_config()
+local const = require("zotcite.const")
 
 local M = {}
 
@@ -52,9 +53,7 @@ end
 
 local vt_citations_md = function(ac, ns, lines)
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
-    local kp = kt == "zotero"
-            and "@[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "@[%w%-\192-\244\128-\191]+"
+    local kp = kt == "zotero" and "@" .. const.zotkey or "@" .. const.key_chars .. "+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1
@@ -72,9 +71,7 @@ end
 local vt_citations_typ = function(ac, ns, lines)
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local kp1 = "#cite%("
-    local kp2 = kt == "zotero"
-            and "[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "[%w%-\192-\244\128-\191]+"
+    local kp2 = kt == "zotero" and const.zotkey or const.key_chars .. "+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1
@@ -100,9 +97,7 @@ end
 local vt_citations_tex = function(ac, ns, lines)
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local kp1 = "\\%w*cit.-{"
-    local kp2 = kt == "zotero"
-            and "[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "[%w%-\192-\244\128-\191]+"
+    local kp2 = kt == "zotero" and const.zotkey or const.key_chars .. "+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1

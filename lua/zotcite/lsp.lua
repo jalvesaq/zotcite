@@ -1,5 +1,6 @@
 local zwarn = require("zotcite").zwarn
 local zotero = require("zotcite.zotero")
+local const = require("zotcite.const")
 
 local last_line = 0
 local z_ls = {
@@ -105,7 +106,7 @@ local hover = function(lnum, char)
     local k = char
     local pre
     if vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
-        pre = line:sub(1, k):match(".-([%w%-\192-\244\128-\191]-)$")
+        pre = line:sub(1, k):match(".-(" .. const.key_chars .. "-)$")
     else
         pre = line:sub(1, k):match(".*@(.*)")
     end
@@ -115,10 +116,8 @@ local hover = function(lnum, char)
     local subline = pre .. pos
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local ktnz = kt ~= "zotero"
-    local key = ktnz and subline:match("^([%w%-\192-\244\128-\191]+)")
-        or subline:match(
-            "^([0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z])"
-        )
+    local key = ktnz and subline:match("^(" .. const.key_chars .. "+)")
+        or subline:match("^(" .. const.zotkey .. ")")
     if not key then return {} end
     local ttl, doc = resolve(key)
     if not ttl then return {} end
@@ -126,7 +125,7 @@ local hover = function(lnum, char)
     if ktnz then
         i, j = line:find(key)
     else
-        i, j = line:find(key .. "[%w%-0-9]*")
+        i, j = line:find(key .. const.key_chars .. "*")
     end
     if i then
         return {
