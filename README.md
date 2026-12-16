@@ -1,11 +1,11 @@
 # Zotcite
 
 _Zotcite_ is a Neovim plugin that provides integration with Zotero for
-Markdown, Quarto, Rmd, vimwiki, Typst, LaTeX, and Rnoweb file types. With
-_zotcite_ you can:
+Markdown, Quarto, Rmd, vimwiki, Typst, LaTeX, Rnoweb, and Org file types.
+With _zotcite_ you can:
 
   - Do auto-completion of citation keys from the Zotero database in
-    Markdown, RMarkdown, Quarto, LaTeX, Rnoweb, and Typst documents.
+    Markdown, RMarkdown, Quarto, LaTeX, Rnoweb, Typst, and Org documents.
 
   - Quickly see status bar information on the reference under the cursor.
 

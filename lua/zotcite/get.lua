@@ -242,25 +242,45 @@ end
 
 local finish_annotations_selection = function(sel)
     if not sel then return end
-    local lang = "markdown"
-    if vim.bo.filetype == "typst" then lang = "typst" end
-    if vim.bo.filetype == "tex" or vim.bo.filetype == "noweb" then lang = "latex" end
+
+    local lang
+    if vim.bo.filetype == "typst" then
+        lang = "typst"
+    elseif vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
+        lang = "latex"
+    elseif vim.bo.filetype == "org" then
+        lang = "org"
+    else
+        lang = "markdown"
+    end
+
+    -- Markdown and Typst quotes are single-line
+    -- LaTeX and Org quotes span from an opening to a closing line
+    local quote_start = {
+        markdown = "^>",
+        typst = "^#quote",
+        latex = "^\\begin%{quote%}",
+        org = "^#%+begin_quote",
+    }
+    local quote_end = {
+        latex = "^\\end%{quote%}",
+        org = "^#%+end_quote",
+    }
+
     local raw_annotations = get_annotations(sel)
     if raw_annotations then
         local grouped_annotations = {}
         local current_group = {}
         local last_was_quote = false
+        local in_quote = false
 
         for _, line in ipairs(raw_annotations) do
-            if
-                (lang == "markdown" and line:sub(1, 1) == ">")
-                or (lang == "typst" and line:find("^#quote"))
-                or (lang == "latex" and line:find("^\\begin%{quote%}"))
-            then
+            if in_quote then
+                table.insert(current_group, line)
+                if line:find(quote_end[lang]) then in_quote = false end
+            elseif line:find(quote_start[lang]) then
                 if #current_group > 0 and not last_was_quote then
                     table.insert(current_group, line)
-                    table.insert(grouped_annotations, table.concat(current_group, "\n"))
-                    current_group = {}
                 else
                     if #current_group > 0 then
                         table.insert(
@@ -272,6 +292,7 @@ local finish_annotations_selection = function(sel)
                     table.insert(current_group, line)
                 end
                 last_was_quote = true
+                in_quote = quote_end[lang] ~= nil
             else
                 if last_was_quote and #current_group > 0 then
                     table.insert(grouped_annotations, table.concat(current_group, "\n"))
@@ -418,6 +439,14 @@ local finish_pdfnote_2 = function(_, idx)
                 table.insert(tlines, v)
             end
             vim.api.nvim_buf_set_lines(0, lnum, lnum, true, tlines)
+        elseif vim.bo.filetype == "org" then
+            local tlines = {}
+            for _, v in pairs(lines) do
+                v = v:gsub("%[([^%[%]]*@[^%[%]]*)%]$", "[cite:%1]")
+                v = v:gsub("^> (.*)$", "#+begin_quote\n%1\n#+end_quote")
+                vim.list_extend(tlines, vim.split(v, "\n"))
+            end
+            vim.api.nvim_buf_set_lines(0, lnum, lnum, true, tlines)
         else
             vim.api.nvim_buf_set_lines(0, lnum, lnum, true, lines)
         end
@@ -473,6 +502,32 @@ local get_yaml_string = function(line)
     return str
 end
 
+--- Get the values of an Org keyword (`#+field: value`)
+--- One per keyword line, or the items of a bracketed list
+---@param field string Field name
+---@param bn integer Buffer number
+---@return string[] | nil
+M.org_keyword = function(field, bn)
+    local pattern = "^%s*#%+"
+        .. field
+            :gsub("%a", function(c) return "[" .. c:lower() .. c:upper() .. "]" end)
+            :gsub("%-", "%%-")
+        .. ":%s*(.-)%s*$"
+    local values = {}
+    for _, line in pairs(vim.api.nvim_buf_get_lines(bn, 0, -1, true)) do
+        local value = line:match(pattern)
+        if value and value:find("^%[.*%]$") then
+            for _, v in pairs(vim.split(value:sub(2, -2), ",")) do
+                table.insert(values, get_yaml_string(vim.trim(v)))
+            end
+        elseif value then
+            table.insert(values, get_yaml_string(value))
+        end
+    end
+    if #values == 0 then return nil end
+    return values
+end
+
 --- Get the value of a YAML field
 ---@param field string Field name
 ---@param bn integer Buffer number
@@ -524,7 +579,12 @@ end
 --- Get collection names from buffer and set them in zotero.lua
 ---@param bn integer Buffer number
 M.collection_name = function(bn)
-    local newc = M.yaml_field("collection", bn)
+    local newc
+    if vim.bo[bn].filetype == "org" then
+        newc = M.org_keyword("collection", bn)
+    else
+        newc = M.yaml_field("collection", bn)
+    end
     if not newc then return end
 
     if type(newc) == "string" then newc = { newc } end

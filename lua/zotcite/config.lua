@@ -68,6 +68,7 @@ local config = {
         "rnoweb",
         "typst",
         "vimwiki",
+        "org",
     },
     python_path = "python3",
     pdf_extractor = "pdfnotes.py",
@@ -112,6 +113,12 @@ local set_buffer_key_type = function()
                     return
                 end
             end
+        end
+    elseif vim.bo.filetype == "org" then
+        local kt = require("zotcite.get").org_keyword("zotcite-key-type", bn)
+        if kt and vim.tbl_contains({ "zotero", "template", "better-bibtex" }, kt[1]) then
+            key_type[bn] = kt[1]
+            return
         end
     else
         local kt = require("zotcite.get").yaml_field("zotcite-key-type", bn)

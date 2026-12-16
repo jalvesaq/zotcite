@@ -286,6 +286,25 @@ local function set_compl_region_md()
     end
 end
 
+--- Set the value of `compl_region` which indicates if the cursor is in a
+--- region where the completion of Zotero's keys is meaningful for Org documents
+local function set_compl_region_org()
+    local lines = vim.api.nvim_buf_get_lines(0, 0, last_line, false)
+
+    -- Check if we are within a block of code
+    compl_region = true
+    for i = #lines, 1, -1 do
+        local line = lines[i]:lower()
+        -- after a block
+        if line:find("^%s*#%+end_") then break end
+        local block = line:match("^%s*#%+begin_(%a+)")
+        if block then
+            compl_region = not vim.tbl_contains({ "src", "example", "export" }, block)
+            break
+        end
+    end
+end
+
 --- Call the appropriate function to set the value `compl_region`
 local function on_cursor_move()
     if vim.bo.filetype == "rnoweb" or vim.bo.filetype == "tex" then
@@ -296,7 +315,11 @@ local function on_cursor_move()
     local curline = curpos[1]
     if curline == last_line then return end
     last_line = curline
-    set_compl_region_md()
+    if vim.bo.filetype == "org" then
+        set_compl_region_org()
+    else
+        set_compl_region_md()
+    end
 end
 
 local M = {}
