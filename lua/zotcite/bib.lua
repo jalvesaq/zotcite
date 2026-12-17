@@ -5,7 +5,15 @@ local M = {}
 
 local extract_addbibresource = function(lines)
     for _, v in pairs(lines) do
-        local bib = v:match("\\addbibresource%{(.-)%}")
+        local bib = v:match("\\addbibresource%[?.-%]?%s*%{(.-)%}")
+        if bib then return bib end
+    end
+    return nil
+end
+
+local extract_addglobalbib = function(lines)
+    for _, v in pairs(lines) do
+        local bib = v:match("\\addglobalbib%[?.-%]?%s*%{(.-)%}")
         if bib then return bib end
     end
     return nil
@@ -60,7 +68,9 @@ end
 local find_tex_bib = function(dir)
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
 
-    local bib = extract_addbibresource(lines) or extract_bibliography_texcmd(lines)
+    local bib = extract_addbibresource(lines)
+        or extract_addglobalbib(lines)
+        or extract_bibliography_texcmd(lines)
     if bib then return resolve_path(dir, bib) end
 
     local root = find_root_file(lines)
@@ -71,7 +81,9 @@ local find_tex_bib = function(dir)
             zwarn("Failed to read TeX root: '" .. rootpath .. "'")
             return nil
         end
-        bib = extract_addbibresource(rootlines) or extract_bibliography_texcmd(rootlines)
+        bib = extract_addbibresource(rootlines)
+            or extract_addglobalbib(rootlines)
+            or extract_bibliography_texcmd(rootlines)
         if not bib then
             zwarn(
                 "Could not find the '\\addbibresource' or '\bibliography' command in TeX root '"
@@ -89,6 +101,7 @@ local find_tex_bib = function(dir)
     bib = fallback_lines
         and (
             extract_addbibresource(fallback_lines)
+            or extract_addglobalbib(fallback_lines)
             or extract_bibliography_texcmd(fallback_lines)
             or nil
         )
