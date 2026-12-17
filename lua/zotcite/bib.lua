@@ -4,7 +4,7 @@ local M = {}
 
 local extract_addbibresource = function(lines)
     for _, v in pairs(lines) do
-        local bib = v:match("\\addbibresource%{(.-)%}")
+        local bib = v:match("\\addbibresource%[?.-%]?%s*%{(.-)%}")
         if bib then return bib end
     end
     return nil
@@ -12,7 +12,7 @@ end
 
 local extract_addglobalbib = function(lines)
     for _, v in pairs(lines) do
-        local bib = v:match("\\addglobalbib%{(.-)%}")
+        local bib = v:match("\\addglobalbib%[?.-%]?%s*%{(.-)%}")
         if bib then return bib end
     end
     return nil
