@@ -155,6 +155,23 @@ local find_markdown_bib = function(dir)
     return bib
 end
 
+local find_org_bib = function(dir)
+    local bibs = require("zotcite.get").org_keyword("bibliography", 0)
+    if not bibs then
+        zwarn("Could not find the `#+bibliography:` keyword.")
+        return nil
+    end
+
+    local bib = bibs[1]
+    for _, v in pairs(bibs) do
+        if v:find("zotcite.bib") then
+            bib = v
+            break
+        end
+    end
+    return resolve_path(dir, bib)
+end
+
 local find_bib_fn = function()
     local brt = require("zotcite.config").get_config().bib_relative_to
     local dir = brt == "working_dir" and vim.uv.cwd()
@@ -163,6 +180,8 @@ local find_bib_fn = function()
         return find_typst_bib(dir)
     elseif vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
         return find_tex_bib(dir)
+    elseif vim.bo.filetype == "org" then
+        return find_org_bib(dir)
     end
     return find_markdown_bib(dir)
 end
@@ -188,6 +207,27 @@ local get_md_citations = function(kz)
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     local ckeys = {}
     for _, v in pairs(lines) do
+        local i = 1
+        while true do
+            local s, e = v:find(kp, i)
+            if not s or not e then break end
+            local prevchar = s > 1 and v:sub(s - 1, s - 1) or ""
+            if not prevchar:find("[%w/]") then table.insert(ckeys, v:sub(s + 1, e)) end
+            i = e + 1
+        end
+    end
+    return ckeys
+end
+
+local get_org_citations = function(kz)
+    local kp = kz and "@" .. const.zotkey or "@" .. const.key_chars .. "+"
+    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
+    local ckeys = {}
+    for _, v in pairs(lines) do
+        -- Org tags may start with `@` (`:@home:`), which matches the cite key pattern
+        -- we are searching for. To avoid this, we strip tags from headlines
+        -- before we search for cite keys.
+        if v:find("^%*+%s") then v = v:gsub("%s:[%w_@#%%:\128-\255]+:%s*$", "") end
         local i = 1
         while true do
             local s, e = v:find(kp, i)
@@ -229,6 +269,8 @@ M.update = function()
     local ckeys
     if vim.o.filetype == "tex" or vim.o.filetype == "rnoweb" then
         ckeys = get_tex_citations(kz)
+    elseif vim.o.filetype == "org" then
+        ckeys = get_org_citations(kz)
     else
         ckeys = get_md_citations(kz)
     end

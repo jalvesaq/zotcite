@@ -125,9 +125,12 @@ In Vim's Normal mode, put the cursor over a citation key and press:
 Note: Make a backup of your bib files because they will be overwritten by
 zotcite.
 
-zotcite will automatically save the bib file indicated in the YAML header when
-saving the document. The citation key will have the format `@ABCDEFGH`, and
-the `Author-Year` complement will be inserted as virtual text.
+zotcite will automatically save the bib file indicated in the document when
+saving the document. Supported indicators are the `bibliography` field of the
+YAML header in Markdown, `\addbibresource` or `\bibliography` in LaTeX,
+`#bibliography()` in Typst, and the `#+bibliography:` keyword in Org. The
+citation key will have the format `@ABCDEFGH`, and the `Author-Year`
+complement will be inserted as virtual text.
 
 If you have an old markdown document with citations including the no longer
 used `-Author-Year` real text, the Vim command below will delete the
@@ -319,6 +322,10 @@ comment string at the beginning of the line. Example for LaTeX:
 >tex
  % zotcite-key-type = zotero
 <
+For Org, it is a keyword:
+>org
+ #+zotcite-key-type: better-bibtex
+<
 and for Typst:
 >typst
  // zotcite-key-type = template
@@ -370,8 +377,11 @@ of the Markdown document, as in the examples:
  ---
  collection: ['PhD Thesis', 'New Paper']
  ---
-
-
+<
+In an Org document, use the `#+collection:` keyword instead:
+>org
+ #+collection: ['PhD Thesis', 'New Paper']
+<
 The Python script `pdfnote.py` imports the modules `PyQt5` and `popplerqt5`.
 On Debian systems they can be installed with the command:
 >sh
@@ -419,9 +429,9 @@ if `conceallevel` is a negative integer (the default), zotcite will do nothing.
 3.5. File types                                            *zotcite_filetypes*
 
 Zotcite is a filetype plugin and is enabled only if the file type is
-`markdown`, `pandoc`, `rmd`, `quarto`, `vimwiki`, `latex` or `rnoweb`. If you
-want to disable it for some of these file types, you should set the value of
-`filetypes` in your `config`. Example:
+`markdown`, `pandoc`, `rmd`, `quarto`, `vimwiki`, `latex`, `rnoweb`, `typst`
+or `org`. If you want to disable it for some of these file types, you should
+set the value of `filetypes` in your `config`. Example:
 >lua
  filetypes = { 'markdown', 'pandoc', 'rmd', 'vimwiki' }
 
